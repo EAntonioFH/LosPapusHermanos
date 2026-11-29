@@ -1,14 +1,15 @@
 package especias;
 
-import java.util.LocalDate;
+import java.time.LocalDate;
+import java.io.Serializable;
 
-class Ventas
+class Ventas implements Serializable
 {
     LocalDate fecha;
     float ganancias;
     int peso;
 
-    Ventas(LocalDate fecha, float ganancias, peso)
+    Ventas(LocalDate fecha, float ganancias, int peso)
     {
         this.fecha = fecha;
         this.ganancias = ganancias;
