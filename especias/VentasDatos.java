@@ -3,7 +3,6 @@ package especias;
 import java.io.*;
 import especias.Ventas;
 import java.util.ArrayList;
-import java.util.Comparator;
 
 class VentasDatos
 {

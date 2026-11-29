@@ -18,6 +18,9 @@ class VehiculosDatos
     private VehiculosDatos()
     {
         confirmarArchivo();
+        mercancias = new ArrayList<>();
+        trabajadores = new ArrayList<>();
+        particulares = new ArrayList<>();
         obtenerVehiculos();
     }
 
