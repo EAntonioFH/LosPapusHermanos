@@ -1,1 +1,4 @@
 *.class
+
+#Elimina los archivos que se creen en todas las carpetas
+archivo*
