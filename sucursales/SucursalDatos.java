@@ -1,15 +1,18 @@
 package sucursales;
 
+import java.util.HashMap;
+import sucursales.Sucursal;
+
 class sucursales
 {
-    static HashMap<String, sucursal> cargarSucursales()
+    static HashMap<String, Sucursal> cargarSucursales()
     {
-        HashMap<String, sucursal> sucursales = new HashMap<>();
+        HashMap<String, Sucursal> sucursales = new HashMap<>();
 
         return sucursales;
     }
 
-    static void añadir(HashMap<String, sucursal> sucursales)
+    static void añadir(HashMap<String, Sucursal> sucursales)
     {
         ;
     }

@@ -1,5 +1,8 @@
 package sucursales;
 
+import sucursales.DerrumbarException;
+import sucursales.DespedirException;
+
 class Sucursal
 {
     private String zona;
@@ -32,7 +35,7 @@ class Sucursal
         }
         catch(DespedirException e)
         {
-            Sysstem.out.println(e.getMessage());
+            System.out.println(e.getMessage());
         }
     }
 
@@ -53,7 +56,7 @@ class Sucursal
         }
         catch(DerrumbarException e)
         {
-            Sysstem.out.println(e.getMessage());
+            System.out.println(e.getMessage());
         }
     }
 
@@ -62,13 +65,13 @@ class Sucursal
         this.ingresos = ingresos;
     }
 
-    int getIngresos()
+    float getIngresos()
     {
         return ingresos;
     }
 
     @Override
-    String toString()
+    public String toString()
     {
         return "\nSucursal: " + zona +
                "\nNum. empleados: " + cantidadEmpleados +
