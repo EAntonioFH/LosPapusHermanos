@@ -1,8 +1,9 @@
 package vehiculos;
 
 import java.util.Objects;
+import java.io.Serializable;
 
-abstract class Vehiculo
+abstract class Vehiculo implements Serializable
 {
     int capacidad;
     float precio;
