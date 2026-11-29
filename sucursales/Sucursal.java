@@ -2,8 +2,9 @@ package sucursales;
 
 import sucursales.DerrumbarException;
 import sucursales.DespedirException;
+import java.io.Serializable;
 
-class Sucursal
+class Sucursal implements Serializable
 {
     private String zona;
     private int cantidadEmpleados;
@@ -68,6 +69,11 @@ class Sucursal
     float getIngresos()
     {
         return ingresos;
+    }
+
+    String getZona()
+    {
+        return zona;
     }
 
     @Override
