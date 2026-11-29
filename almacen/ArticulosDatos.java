@@ -1,22 +1,22 @@
 package almacen;
 
-import almacen.Articulo;
-import almacen.BuscarArticulo;
+import java.io.*;
 import java.util.HashMap;
+import almacen.Articulo;
 
-class ArticulosDatos implements BuscarArticulo
+class ArticulosDatos
 {
-    private HashMap<String,Articulo> productosCache;
-    private BuscarArticulo registro;
-    private instancia = null;
+    private HashMap<String,Articulo> productos;
+    private static String ruta = "archivoArticulos.dat";
+    private static ArticulosDatos instancia = null;
 
-    private ArticulosDatos();
+    private ArticulosDatos()
     {
-        this.productosCache = new HashMap<>();
-        this.registro = ArchivoArticulos.getInstancia();
+        confirmarArchivo();
+        productos = obtenerProductos();
     }
 
-    static ArticulosDatos getInstancia()
+    static ArticulosDatos ObtenerArticulos()
     {
         if(instancia == null)
             instancia = new ArticulosDatos();
@@ -24,19 +24,74 @@ class ArticulosDatos implements BuscarArticulo
         return instancia;
     }
 
-    @Override
-    void ingresar(Articulo producto)
+    //getter de productos
+    HashMap<String,Articulo> getProductos()
     {
-        obtener(producto);
+        return productos;
     }
 
-    @Override
-    Articulo obtener(String nombre)
+    private void confirmarArchivo()
     {
-        if( !productosCache.containsKey(nombre) )
-            registro.obtener(nombre).forEach( (clave, valor) -> productosCache.putIfAbsent(clave,valor) );
-        
-        return productosCache.get(nombre);
+        File registro = new File(ruta);
+
+        if(!registro.exists())
+        {
+            try(ObjectOutputStream nuevoRegistro = new ObjectOutputStream( new FileOutputStream(registro) );)
+            {}
+            catch(IOException e)
+            {
+                System.out.println("No se pudo crear el archivo");
+            }
+        }
+    }
+
+    private HashMap<String,Articulo> obtenerProductos()
+    {
+        HashMap<String,Articulo> registro = new HashMap<>();
+
+        try(ObjectInputStream lectura = new ObjectInputStream( new FileInputStream(ruta) ))
+        {
+            while(true)
+            {
+                Articulo producto = (Articulo) lectura.readObject();
+                registro.put(producto.nombre, producto);
+            }
+        }
+        catch(EOFException e)
+        {
+            //Yippie
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+        catch(ClassNotFoundException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+
+
+        return registro;
+    }
+
+    void vaciarProductos()
+    {
+        try(ObjectOutputStream vaciado = new ObjectOutputStream( new FileOutputStream(ruta, false) ))
+        {
+            for(Articulo producto:productos.values())
+                vaciado.writeObject(producto);
+            
+            vaciado.close();
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo almacenar valores en el archivo");
+        }
+    }
+
+    void insertarProducto(Articulo producto)
+    {
+        productos.putIfAbsent(producto.nombre, producto);
     }
 
 }

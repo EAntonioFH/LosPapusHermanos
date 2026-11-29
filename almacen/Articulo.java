@@ -1,8 +1,9 @@
 package almacen;
 
-import almacen.proxy.ArticulosDatos;
+import java.io.Serializable;
+import java.util.Objects;
 
-public class Articulo
+public class Articulo implements Serializable
 {
     String nombre;
     String descripcion;
@@ -13,17 +14,6 @@ public class Articulo
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.peso = peso;
-    }
-
-    static Articulo obtenerArticulo(String nombre, String descripcion, float peso)
-    {
-        if( !ArticulosDatos.contiene(nombre) )
-        {
-            Articulo producto = new Articulo(nombre, descripcion, peso);
-            ArticulosDatos.ingresar(producto);
-        }
-        
-        return ArticulosDatos.obtener(nombre);
     }
 
     @Override
@@ -43,7 +33,7 @@ public class Articulo
     }
 
     @Override
-    public toString()
+    public String toString()
     {
         return "\n\tNombre: " + nombre +
                "\n\tDescripcion: " + descripcion +

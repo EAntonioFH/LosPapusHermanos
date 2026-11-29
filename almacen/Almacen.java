@@ -1,29 +1,20 @@
 package almacen;
 
-import almacen.Articulo;
 import java.util.HashMap;
+import java.util.Objects;
+import java.io.Serializable;
+import almacen.Articulo;
 
-class Almacen
+class Almacen implements Serializable
 {
     String nombre;
-    HashMap<Articulo,int> listaArticulos;
+    HashMap<Articulo,Integer> listaArticulos;
 
-    Almacen(String nombre)
+    Almacen(String nombre, HashMap<Articulo,Integer> listaArticulos)
     {
         this.nombre = nombre;
-        listaArticulos = AlmacenDatos.obtenerLista();
+        this.listaArticulos = listaArticulos;
     }
-
-    /*static Articulo obtenerArticulo(String nombre, String descripcion, float peso)
-    {
-        if( !ArticulosDatos.contiene(nombre) )
-        {
-            Articulo producto = new Articulo(nombre, descripcion, peso);
-            ArticulosDatos.ingresar(producto);
-        }
-        
-        return ArticulosDatos.obtener(nombre);
-    }*/
 
     @Override
     public boolean equals(Object o) {
@@ -41,4 +32,14 @@ class Almacen
         return Objects.hash(nombre);
     }
 
+    @Override
+    public String toString()
+    {
+        String productos = "";
+
+        for(Articulo producto : listaArticulos.keySet())
+            productos += "\n" + producto.nombre + ": " + listaArticulos.get(producto);
+
+        return "\n\tAlmacen " + nombre + productos;
+    }
 }
