@@ -1,0 +1,8 @@
+# articulo,peso,descripcion,almacen,cantidad
+Pollo entero,1.8,Pollo fresco sin menudencias,Almacen Central,120
+Pechuga,0.6,Pechuga deshuesada,Almacen Central,200
+Muslo,0.4,Muslo con piel,Almacen Norte,150
+Aceite,5,Garrafa de aceite vegetal,Almacen Norte,30
+Harina,10,Costal de harina para empanizar,Almacen Central,40
+Caja de carton,0.2,Empaque para pedidos,Almacen Sur,500
+Salsa picante,1,Botella de salsa de la casa

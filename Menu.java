@@ -89,6 +89,8 @@ public class Menu
                         break;
                     case "8":   System.out.println("Regresando...");
                         break;
+                    case "DEMO": AlmacenGestor.cargarDesdeArchivo("articulosDemo.csv");
+                        break;
                     default:    System.out.println("Opcion equivocada");
                         break;
                 }
