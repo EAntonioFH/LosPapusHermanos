@@ -54,4 +54,24 @@ public abstract class AlmacenGestor
             System.out.println(e.getMessage());
         }
     }
+
+    public static void ingresarArticuloAlmacen(String producto, String bodega)
+    {
+        try
+        {
+            Almacen aurera = AlmacenDatos.obtenerRegistro().buscarAlmacen(bodega);
+            Articulo elemento = ArticulosDatos.obtenerRegistro().getProductos().get(producto);
+
+            if(elemento == null)
+                throw new AlmacenException("Producto no existente");
+
+            aurera.listaArticulos.put(elemento, 0);
+
+            AlmacenDatos.obtenerRegistro().insertarAlmacen(aurera);
+        }
+        catch(AlmacenException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
 }

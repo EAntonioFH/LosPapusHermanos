@@ -91,7 +91,10 @@ class ArticulosDatos
 
     void insertarProducto(Articulo producto)
     {
-        productos.putIfAbsent(producto.nombre, producto);
+        if(!productos.containsKey(producto.nombre))
+            productos.putIfAbsent(producto.nombre, producto);
+        else
+            productos.replace(producto.nombre, producto);
     }
 
 }
