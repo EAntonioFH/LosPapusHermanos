@@ -6,6 +6,7 @@ import vehiculos.Vehiculo;
 import vehiculos.TransporteMercancia;
 import vehiculos.TransporteParticular;
 import vehiculos.TransportePersonal;
+import vehiculos.VehiculoDuplicadoException;
 
 class VehiculosDatos
 {
@@ -38,7 +39,7 @@ class VehiculosDatos
         return mercancias;
     }
 
-    ArrayList<TransportePersonal> gettrabajadores()
+    ArrayList<TransportePersonal> getTrabajadores()
     {
         return trabajadores;
     }
@@ -118,7 +119,7 @@ class VehiculosDatos
         }
     }
 
-    void insertarMercancias(TransporteMercancia carroza)
+    void insertarMercancias(TransporteMercancia carroza) throws VehiculoDuplicadoException
     {
         int inicio = 0;
         int fin = mercancias.size();
@@ -126,9 +127,12 @@ class VehiculosDatos
         while(inicio < fin)
         {
             int medio = (inicio + fin) / 2; 
+            int compara = mercancias.get(medio).placa.compareToIgnoreCase(carroza.placa);
 
-            if(carroza.id > mercancias.get(medio).id )
+            if(compara >  0)
                 inicio = medio + 1;
+            else if(compara == 0)
+                throw new VehiculoDuplicadoException("Carroza duplicada");
             else
                 fin = medio;            
         }
@@ -136,7 +140,7 @@ class VehiculosDatos
         mercancias.add(inicio, carroza);
     }
     
-    void insertarTabajadores(TransportePersonal carroza)
+    void insertarTabajadores(TransportePersonal carroza) throws VehiculoDuplicadoException
     {
         int inicio = 0;
         int fin = trabajadores.size();
@@ -144,9 +148,12 @@ class VehiculosDatos
         while(inicio < fin)
         {
             int medio = (inicio + fin) / 2; 
+            int compara = trabajadores.get(medio).placa.compareToIgnoreCase(carroza.placa);
 
-            if(carroza.id > trabajadores.get(medio).id )
+            if(compara > 0)
                 inicio = medio + 1;
+            else if(compara == 0)
+                throw new VehiculoDuplicadoException("Carroza duplicada");
             else
                 fin = medio;            
         }
@@ -154,7 +161,7 @@ class VehiculosDatos
         trabajadores.add(inicio, carroza);
     }
 
-    void insertarParticulares(TransporteParticular carroza)
+    void insertarParticulares(TransporteParticular carroza) throws VehiculoDuplicadoException
     {
         int inicio = 0;
         int fin = particulares.size();
@@ -162,13 +169,43 @@ class VehiculosDatos
         while(inicio < fin)
         {
             int medio = (inicio + fin) / 2; 
+            int compara = particulares.get(medio).placa.compareToIgnoreCase(carroza.placa);
 
-            if(carroza.id > particulares.get(medio).id )
+            if(compara > 0)
                 inicio = medio + 1;
+            else if(compara == 0)
+                throw new VehiculoDuplicadoException("Carroza duplicada");
             else
                 fin = medio;            
         }
 
         particulares.add(inicio, carroza);
+    }
+
+    TransporteParticular buscarParticular(String placa) throws VehiculoDuplicadoException
+    {
+        for(Vehiculo carroza:particulares)
+            if(carroza.placa.equals(placa))
+                return (TransporteParticular) carroza;
+
+        throw new VehiculoDuplicadoException("No existie");
+    }
+
+    TransportePersonal buscarTrabajadores(String placa) throws VehiculoDuplicadoException
+    {
+        for(Vehiculo carroza:trabajadores)
+            if(carroza.placa.equals(placa))
+                return (TransportePersonal) carroza;
+
+        throw new VehiculoDuplicadoException("No existie");
+    }
+
+    TransporteMercancia buscarMercancia(String placa) throws VehiculoDuplicadoException
+    {
+        for(Vehiculo carroza:mercancias)
+            if(carroza.placa.equals(placa))
+                return (TransporteMercancia) carroza;
+
+        throw new VehiculoDuplicadoException("No existie");
     }
 }

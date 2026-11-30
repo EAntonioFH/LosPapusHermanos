@@ -107,4 +107,26 @@ class AlmacenDatos
 
         almacenes.add(inicio, almacen);
     }
+
+    
+    Almacen buscarAlmacen(String nombre) throws AlmacenException
+    {
+        int inicio = 0;
+        int fin = almacenes.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+            int compara = almacenes.get(medio).nombre.compareToIgnoreCase(nombre); 
+
+            if(compara > 0 )
+                inicio = medio + 1;
+            else if(compara == 0)
+                return almacenes.get(medio);
+            else
+                fin = medio;            
+        }
+
+        throw new AlmacenException("No se encontró el almacen");
+    }
 }

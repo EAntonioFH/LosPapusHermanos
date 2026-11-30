@@ -61,7 +61,7 @@ class Sucursal implements Serializable
         }
     }
 
-    void setIngresos(int ingresos)
+    void setIngresos(float ingresos)
     {
         this.ingresos = ingresos;
     }

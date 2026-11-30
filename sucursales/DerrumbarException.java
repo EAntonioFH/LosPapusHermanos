@@ -1,6 +1,6 @@
 package sucursales;
 
-class DerrumbarException extends Exception
+class DerrumbarException extends DatosInvalidosException
 {
     DerrumbarException(String message)
     {

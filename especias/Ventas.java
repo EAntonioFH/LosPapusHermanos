@@ -15,4 +15,10 @@ class Ventas implements Serializable
         this.ganancias = ganancias;
         this.peso = peso;
     }
+
+    @Override
+    public String toString()
+    {
+        return "\n[ " + fecha +" ]: \n\tESPECIAS(Kg): " + peso + "\n\tGanancia: " + ganancias;
+    }
 }

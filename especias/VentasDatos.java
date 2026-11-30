@@ -1,8 +1,9 @@
 package especias;
 
 import java.io.*;
-import especias.Ventas;
 import java.util.ArrayList;
+import java.time.LocalDate;
+import especias.Ventas;
 
 class VentasDatos
 {
@@ -106,4 +107,15 @@ class VentasDatos
 
         ventas.add(inicio, venta);
     }
+
+    ArrayList<Ventas> obtenerVentas(LocalDate fecha)
+    {
+        ArrayList<Ventas> encontrados = new ArrayList<>();
+
+        for(Ventas venta:ventas)
+            if(venta.fecha.isEqual(fecha))
+                encontrados.add(venta);
+
+        return encontrados;
+    } 
 }

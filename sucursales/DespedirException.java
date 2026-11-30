@@ -1,6 +1,6 @@
 package sucursales;
 
-class DespedirException  extends Exception
+class DespedirException  extends DatosInvalidosException
 {
     DespedirException(String message)
     {

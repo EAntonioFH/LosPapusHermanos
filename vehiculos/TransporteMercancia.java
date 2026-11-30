@@ -12,8 +12,6 @@ class TransporteMercancia extends Vehiculo
     {
         super(capacidad, precio, disponible, placa, marca);
         this.permisosFronterisos = permisosFronterisos;
-        cantidad++;
-        id = hashCode();
     }
 
     void cambiarPrermisosFronterisos()
@@ -21,29 +19,10 @@ class TransporteMercancia extends Vehiculo
         permisosFronterisos = permisosFronterisos && false;
     }
 
-
-    @Override
-    public int hashCode()
-    {
-        return Objects.hash(cantidad, marca);
-    }
-    
-    @Override
-    public boolean equals(Object o) {
-        if (this == o)
-            return true;
-        if (o == null || getClass() != o.getClass())
-            return false;
-        
-        TransporteMercancia camion = (TransporteMercancia) o;
-        return Objects.equals(id, camion.id);
-    }
-
     @Override
     public String toString()
     {
         return super.toString() + 
-               "\nCapacidad maxima de transporte: " + capacidad +
-               "\nIdentificador: " + id ;
+               "\nCapacidad maxima de transporte: " + capacidad;
     }
 }

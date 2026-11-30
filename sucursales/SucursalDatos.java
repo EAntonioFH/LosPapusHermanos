@@ -110,4 +110,25 @@ class SucursalDatos
 
         sucursales.add(inicio, sucursal);
     }
+
+    Sucursal buscarSucursal(String zona) throws SucursalRegistradaException
+    {
+        int inicio = 0;
+        int fin = sucursales.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+            int compara = sucursales.get(medio).getZona().compareToIgnoreCase(zona); 
+
+            if(compara > 0 )
+                inicio = medio + 1;
+            else if(compara == 0)
+                return sucursales.get(medio);
+            else
+                fin = medio;            
+        }
+
+        throw new SucursalRegistradaException("No hay una sucursal en esa zona");
+    }
 }

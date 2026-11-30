@@ -16,7 +16,7 @@ class ArticulosDatos
         productos = obtenerProductos();
     }
 
-    static ArticulosDatos ObtenerArticulos()
+    static ArticulosDatos obtenerRegistro()
     {
         if(instancia == null)
             instancia = new ArticulosDatos();
