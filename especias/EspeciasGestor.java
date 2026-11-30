@@ -1,11 +1,38 @@
 package especias;
 
-import especias.*;
+import java.io.*;
 import java.time.LocalDate;
+import java.util.Scanner;
 
 public abstract class EspeciasGestor
 {
-    static int especias = 0;
+    private static final String ruta = "archivoEspecias.txt";
+
+    static int especias = cargarEspecias();
+
+    private static int cargarEspecias()
+    {
+        try(Scanner lectura = new Scanner(new File(ruta)))
+        {
+            return lectura.nextInt();
+        }
+        catch(Exception e)
+        {
+            return 0;
+        }
+    }
+
+    private static void guardarEspecias()
+    {
+        try(PrintWriter escritura = new PrintWriter(ruta))
+        {
+            escritura.println(especias);
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo guardar la cantidad de especias");
+        }
+    }
 
     public static void consultarEspecias()
     {
@@ -32,10 +59,11 @@ public abstract class EspeciasGestor
     {
         try
         {
-            if(especias < peso)
+            if(especias + peso < 0)
                 throw new EspeciasException("\nNo se puede perder lo que no se tiene");
-            
+
             especias += peso;
+            guardarEspecias();
         }
         catch(EspeciasException e)
         {
@@ -48,11 +76,14 @@ public abstract class EspeciasGestor
         try
         {
             if(especias < peso)
-                throw new EspeciasException("\nNo se puede perder lo que no se tiene");
-            
-            especias += peso;
+                throw new EspeciasException("\nNo se puede vender lo que no se tiene");
+
+            especias -= peso;
 
             VentasDatos.obtenerRegistro().insertarVenta(new Ventas(fecha, ganancias, peso));
+
+            VentasDatos.obtenerRegistro().vaciarVentas();
+            guardarEspecias();
         }
         catch(EspeciasException e)
         {
@@ -64,5 +95,7 @@ public abstract class EspeciasGestor
     {
         for(Ventas venta:VentasDatos.obtenerRegistro().obtenerVentas(fecha))
             VentasDatos.obtenerRegistro().getVentas().remove(venta);
+
+        VentasDatos.obtenerRegistro().vaciarVentas();
     }
 }

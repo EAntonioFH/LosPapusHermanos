@@ -1,21 +1,19 @@
 package vehiculos;
 
-import vehiculos.*;
-
 public abstract class VehiculosGestor
 {
     public static void consultarVeehiculos()
     {
-        System.out.println("\n\tTRansporte de trabajadores:");
+        System.out.println("\n\tTransporte de trabajadores:");
 
         for(Vehiculo carroza:VehiculosDatos.obtenerRegistro().getTrabajadores())
             System.out.println(carroza);
 
-        System.out.println("\n\tTransporte personales:");
+        System.out.println("\n\tTransporte particulares:");
 
         for(Vehiculo carroza:VehiculosDatos.obtenerRegistro().getParticulares())
             System.out.println(carroza);
-        
+
         System.out.println("\n\tTransporte de mercancias:");
 
         for(Vehiculo carroza:VehiculosDatos.obtenerRegistro().getMercancias())
@@ -30,6 +28,7 @@ public abstract class VehiculosGestor
                 throw new DatosInvalidosException("Carga maxima no aceptable");
 
             VehiculosDatos.obtenerRegistro().insertarMercancias(new TransporteMercancia(capacidad, precio, disponible, placa, marca, permisosFronterisos));
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -49,6 +48,7 @@ public abstract class VehiculosGestor
                 throw new DatosInvalidosException("Espacio inexistente para los trabajadores");
 
             VehiculosDatos.obtenerRegistro().insertarTabajadores(new TransportePersonal(capacidad, precio, disponible, placa, marca, parados));
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -70,6 +70,7 @@ public abstract class VehiculosGestor
                 throw new DatosInvalidosException("No puede ser una carcacha, velocidad invalida");
 
             VehiculosDatos.obtenerRegistro().insertarParticulares(new TransporteParticular(capacidad, precio, disponible, placa, marca, velMax));
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -88,6 +89,7 @@ public abstract class VehiculosGestor
             TransporteMercancia carroza = VehiculosDatos.obtenerRegistro().buscarMercancia(placas);
 
             carroza.cambiarDisponible();
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -102,6 +104,7 @@ public abstract class VehiculosGestor
             TransporteMercancia carroza = VehiculosDatos.obtenerRegistro().buscarMercancia(placas);
 
             carroza.cambiarPrermisosFronterisos();
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -116,6 +119,7 @@ public abstract class VehiculosGestor
             TransportePersonal carroza = VehiculosDatos.obtenerRegistro().buscarTrabajadores(placas);
 
             carroza.cambiarDisponible();
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -130,6 +134,7 @@ public abstract class VehiculosGestor
             TransporteParticular carroza = VehiculosDatos.obtenerRegistro().buscarParticular(placas);
 
             carroza.cambiarDisponible();
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(VehiculoDuplicadoException e)
         {
@@ -143,10 +148,11 @@ public abstract class VehiculosGestor
         {
             TransporteParticular carroza = VehiculosDatos.obtenerRegistro().buscarParticular(placas);
 
-            if(velMax < 200)
+            if(velMax < 250)
                 throw new DatosInvalidosException("No puede ser una carcacha, velocidad invalida");
 
             carroza.velMax = velMax;
+            VehiculosDatos.obtenerRegistro().vaciarVehiculos();
         }
         catch(DatosInvalidosException e)
         {

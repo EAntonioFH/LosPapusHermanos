@@ -1,0 +1,1715 @@
+package almacen;
+
+import java.util.ArrayList;
+import java.io.*;
+import almacen.Articulo;
+
+class AlmacenDatos
+{
+    private ArrayList<Almacen> almacenes;
+    private static String ruta = "archivoAlmacenes.dat";
+    private static AlmacenDatos instancia = null;
+
+    private AlmacenDatos()
+    {
+        confirmarArchivo();
+        almacenes = obtenerAlmacenes();
+    }
+
+    static AlmacenDatos obtenerRegistro()
+    {
+        if(instancia == null)
+            instancia = new AlmacenDatos();
+
+        return instancia;
+    }
+
+    //getter de almacenes
+    ArrayList<Almacen> getAlmacenes()
+    {
+        return almacenes;
+    }
+
+    private void confirmarArchivo()
+    {
+        File registro = new File(ruta);
+
+        if(!registro.exists())
+        {
+            try(ObjectOutputStream nuevoRegistro = new ObjectOutputStream( new FileOutputStream(registro) );)
+            {}
+            catch(IOException e)
+            {
+                System.out.println("No se pudo crear el archivo");
+            }
+        }
+    }
+
+    private ArrayList<Almacen> obtenerAlmacenes()
+    {
+        ArrayList<Almacen> registro = new ArrayList<>();
+
+        try(ObjectInputStream lectura = new ObjectInputStream( new FileInputStream(ruta) ))
+        {
+            while(true)
+            {
+                Almacen local = (Almacen) lectura.readObject();
+                registro.add(local);
+            }
+        }
+        catch(EOFException e)
+        {
+            //Yippie
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+        catch(ClassNotFoundException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+
+
+        return registro;
+    }
+
+    void vaciarAlmacenes()
+    {
+        try(ObjectOutputStream vaciado = new ObjectOutputStream( new FileOutputStream(ruta, false) ))
+        {
+            for(Almacen almacen:almacenes)
+                vaciado.writeObject(almacen);
+            
+            vaciado.close();
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo almacenar valores en el archivo");
+        }
+    }
+
+    void insertarAlmacen(Almacen almacen)
+    {
+        int inicio = 0;
+        int fin = almacenes.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+            int compara = almacenes.get(medio).nombre.compareToIgnoreCase(almacen.nombre); 
+
+            if(compara > 0 )
+                inicio = medio + 1;
+            else
+                fin = medio;            
+        }
+
+        almacenes.add(inicio, almacen);
+    }
+
+    
+    Almacen buscarAlmacen(String nombre) throws AlmacenException
+    {
+        int inicio = 0;
+        int fin = almacenes.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+            int compara = almacenes.get(medio).nombre.compareToIgnoreCase(nombre); 
+
+            if(compara > 0 )
+                inicio = medio + 1;
+            else if(compara == 0)
+                return almacenes.get(medio);
+            else
+                fin = medio;            
+        }
+
+        throw new AlmacenException("No se encontró el almacen");
+    }
+}package almacen;
+
+class AlmacenException extends Exception
+{
+    AlmacenException(String message)
+    {
+        super(message);
+    }
+}package almacen;
+
+import almacen.*;
+
+public abstract class AlmacenGestor
+{
+    public static void consultarArticulos()
+    {
+        for(Articulo producto:ArticulosDatos.obtenerRegistro().getProductos().values())
+            System.out.println(producto);
+    }
+
+    public static void modificarArticuloPeso(String producto, float peso)
+    {
+        ArticulosDatos.obtenerRegistro().getProductos().get(producto).peso = peso;
+    }
+
+    public static void modificarArticuloDescripcion(String producto, String descripcion)
+    {
+        ArticulosDatos.obtenerRegistro().getProductos().get(producto).descripcion = descripcion;
+    }
+
+    public static void ingresarArticulo(String nombre, float peso, String descripcion)
+    {
+        ArticulosDatos.obtenerRegistro().insertarProducto( new Articulo(nombre, descripcion, peso) );
+    }
+
+    public static void consultarAlmacenes()
+    {
+        for(Almacen bodega:AlmacenDatos.obtenerRegistro().getAlmacenes())
+            System.out.println(bodega);
+    }
+
+    public static void modificarAlmacenArticulo(String bodega, String producto, int modificar)
+    {
+        try
+        {
+            Almacen aurera = AlmacenDatos.obtenerRegistro().buscarAlmacen(bodega);
+            Articulo elemento = ArticulosDatos.obtenerRegistro().getProductos().get(producto);
+
+            if(elemento == null)
+                throw new AlmacenException("Producto no existente");
+
+            int valorAnterior = aurera.listaArticulos.get(elemento);
+
+            aurera.listaArticulos.replace(elemento, valorAnterior + modificar);
+        }
+        catch(AlmacenException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        catch(Exception e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void ingresarArticuloAlmacen(String producto, String bodega)
+    {
+        try
+        {
+            Almacen aurera = AlmacenDatos.obtenerRegistro().buscarAlmacen(bodega);
+            Articulo elemento = ArticulosDatos.obtenerRegistro().getProductos().get(producto);
+
+            if(elemento == null)
+                throw new AlmacenException("Producto no existente");
+
+            aurera.listaArticulos.put(elemento, 0);
+
+            AlmacenDatos.obtenerRegistro().insertarAlmacen(aurera);
+        }
+        catch(AlmacenException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+}package almacen;
+
+import java.util.HashMap;
+import java.util.Objects;
+import java.io.Serializable;
+import almacen.Articulo;
+
+class Almacen implements Serializable
+{
+    String nombre;
+    HashMap<Articulo,Integer> listaArticulos;
+
+    Almacen(String nombre, HashMap<Articulo,Integer> listaArticulos)
+    {
+        this.nombre = nombre;
+        this.listaArticulos = listaArticulos;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
+        
+        Almacen bodega = (Almacen) o;
+        return Objects.equals(nombre, bodega.nombre);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(nombre);
+    }
+
+    @Override
+    public String toString()
+    {
+        String productos = "";
+
+        for(Articulo producto : listaArticulos.keySet())
+            productos += "\n" + producto.nombre + ": " + listaArticulos.get(producto);
+
+        return "\n\tAlmacen " + nombre + productos;
+    }
+}package almacen;
+
+import java.io.Serializable;
+import java.util.Objects;
+
+public class Articulo implements Serializable
+{
+    String nombre;
+    String descripcion;
+    float peso;
+
+    Articulo(String nombre, String descripcion, float peso)
+    {
+        this.nombre = nombre;
+        this.descripcion = descripcion;
+        this.peso = peso;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
+        
+        Articulo producto = (Articulo) o;
+        return Objects.equals(nombre, producto.nombre);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(nombre);
+    }
+
+    @Override
+    public String toString()
+    {
+        return "\n\tNombre: " + nombre +
+               "\n\tDescripcion: " + descripcion +
+               "\n\tPeso: " + peso;
+    }
+}package almacen;
+
+import java.io.*;
+import java.util.HashMap;
+import almacen.Articulo;
+
+class ArticulosDatos
+{
+    private HashMap<String,Articulo> productos;
+    private static String ruta = "archivoArticulos.dat";
+    private static ArticulosDatos instancia = null;
+
+    private ArticulosDatos()
+    {
+        confirmarArchivo();
+        productos = obtenerProductos();
+    }
+
+    static ArticulosDatos obtenerRegistro()
+    {
+        if(instancia == null)
+            instancia = new ArticulosDatos();
+
+        return instancia;
+    }
+
+    //getter de productos
+    HashMap<String,Articulo> getProductos()
+    {
+        return productos;
+    }
+
+    private void confirmarArchivo()
+    {
+        File registro = new File(ruta);
+
+        if(!registro.exists())
+        {
+            try(ObjectOutputStream nuevoRegistro = new ObjectOutputStream( new FileOutputStream(registro) );)
+            {}
+            catch(IOException e)
+            {
+                System.out.println("No se pudo crear el archivo");
+            }
+        }
+    }
+
+    private HashMap<String,Articulo> obtenerProductos()
+    {
+        HashMap<String,Articulo> registro = new HashMap<>();
+
+        try(ObjectInputStream lectura = new ObjectInputStream( new FileInputStream(ruta) ))
+        {
+            while(true)
+            {
+                Articulo producto = (Articulo) lectura.readObject();
+                registro.put(producto.nombre, producto);
+            }
+        }
+        catch(EOFException e)
+        {
+            //Yippie
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+        catch(ClassNotFoundException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+
+
+        return registro;
+    }
+
+    void vaciarProductos()
+    {
+        try(ObjectOutputStream vaciado = new ObjectOutputStream( new FileOutputStream(ruta, false) ))
+        {
+            for(Articulo producto:productos.values())
+                vaciado.writeObject(producto);
+            
+            vaciado.close();
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo almacenar valores en el archivo");
+        }
+    }
+
+    void insertarProducto(Articulo producto)
+    {
+        if(!productos.containsKey(producto.nombre))
+            productos.putIfAbsent(producto.nombre, producto);
+        else
+            productos.replace(producto.nombre, producto);
+    }
+
+}package especias;
+
+class EspeciasException extends Exception
+{
+    EspeciasException(String message)
+    {
+        super(message);
+    }
+}package especias;
+
+import especias.*;
+import java.time.LocalDate;
+
+public abstract class EspeciasGestor
+{
+    static int especias = 0;
+
+    public static void consultarEspecias()
+    {
+        System.out.println("\nCantidad de Especias: " + especias + " Kg");
+    }
+
+    public static void consultarGanancias()
+    {
+        float total = 0;
+
+        for(Ventas venta:VentasDatos.obtenerRegistro().getVentas())
+            total += venta.ganancias;
+
+        System.out.println("\nGanancias por ESPECIAS: $" + total);
+    }
+
+    public static void consultarVentas()
+    {
+        for(Ventas venta:VentasDatos.obtenerRegistro().getVentas())
+            System.out.println(venta);
+    }
+
+    public static void modificarEspecias(int peso)
+    {
+        try
+        {
+            if(especias < peso)
+                throw new EspeciasException("\nNo se puede perder lo que no se tiene");
+            
+            especias += peso;
+        }
+        catch(EspeciasException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void ingresarVenta(LocalDate fecha, float ganancias, int peso)
+    {
+        try
+        {
+            if(especias < peso)
+                throw new EspeciasException("\nNo se puede perder lo que no se tiene");
+            
+            especias += peso;
+
+            VentasDatos.obtenerRegistro().insertarVenta(new Ventas(fecha, ganancias, peso));
+        }
+        catch(EspeciasException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void elminarVenta(LocalDate fecha)
+    {
+        for(Ventas venta:VentasDatos.obtenerRegistro().obtenerVentas(fecha))
+            VentasDatos.obtenerRegistro().getVentas().remove(venta);
+    }
+}package especias;
+
+import java.io.*;
+import java.util.ArrayList;
+import java.time.LocalDate;
+import especias.Ventas;
+
+class VentasDatos
+{
+    private ArrayList<Ventas> ventas;
+    private static String ruta = "archivoVentas.dat";
+    private static VentasDatos instancia = null;
+
+    private VentasDatos()
+    {
+        confirmarArchivo();
+        ventas = obtenerVentas();
+    }
+
+    static VentasDatos obtenerRegistro()
+    {
+        if(instancia == null)
+            instancia = new VentasDatos();
+
+        return instancia;
+    }
+
+    //getter de ventas
+    ArrayList<Ventas> getVentas()
+    {
+        return ventas;
+    }
+
+    private void confirmarArchivo()
+    {
+        File registro = new File(ruta);
+
+        if(!registro.exists())
+        {
+            try(ObjectOutputStream nuevoRegistro = new ObjectOutputStream( new FileOutputStream(registro) );)
+            {}
+            catch(IOException e)
+            {
+                System.out.println("No se pudo crear el archivo");
+            }
+        }
+    }
+
+    private ArrayList<Ventas> obtenerVentas()
+    {
+        ArrayList<Ventas> registro = new ArrayList<>();
+
+        try(ObjectInputStream lectura = new ObjectInputStream( new FileInputStream(ruta) ))
+        {
+            while(true)
+            {
+                Ventas venta = (Ventas) lectura.readObject();
+                registro.add(venta);
+            }
+        }
+        catch(EOFException e)
+        {
+            //Yippie
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+        catch(ClassNotFoundException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+
+
+        return registro;
+    }
+
+    void vaciarVentas()
+    {
+        try(ObjectOutputStream vaciado = new ObjectOutputStream( new FileOutputStream(ruta, false) ))
+        {
+            for(Ventas venta:ventas)
+                vaciado.writeObject(venta);
+            
+            vaciado.close();
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo almacenar valores en el archivo");
+        }
+    }
+
+    void insertarVenta(Ventas venta)
+    {
+        int inicio = 0;
+        int fin = ventas.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+
+            if( ventas.get(medio).fecha.isBefore( venta.fecha )  )
+                inicio = medio + 1;
+            else
+                fin = medio;            
+        }
+
+        ventas.add(inicio, venta);
+    }
+
+    ArrayList<Ventas> obtenerVentas(LocalDate fecha)
+    {
+        ArrayList<Ventas> encontrados = new ArrayList<>();
+
+        for(Ventas venta:ventas)
+            if(venta.fecha.isEqual(fecha))
+                encontrados.add(venta);
+
+        return encontrados;
+    } 
+}package especias;
+
+import java.time.LocalDate;
+import java.io.Serializable;
+
+class Ventas implements Serializable
+{
+    LocalDate fecha;
+    float ganancias;
+    int peso;
+
+    Ventas(LocalDate fecha, float ganancias, int peso)
+    {
+        this.fecha = fecha;
+        this.ganancias = ganancias;
+        this.peso = peso;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "\n[ " + fecha +" ]: \n\tESPECIAS(Kg): " + peso + "\n\tGanancia: " + ganancias;
+    }
+}package sucursales;
+
+public class DatosInvalidosException extends Exception
+{
+    public DatosInvalidosException(String message)
+    {
+        super("Datos invalidos: " + message);
+    }
+}package sucursales;
+
+class DerrumbarException extends DatosInvalidosException
+{
+    DerrumbarException(String message)
+    {
+        super(message);
+    }
+}package sucursales;
+
+class DespedirException  extends DatosInvalidosException
+{
+    DespedirException(String message)
+    {
+        super(message);
+    }
+}package sucursales;
+
+import java.util.ArrayList;
+import java.io.*;
+import sucursales.Sucursal;
+import sucursales.SucursalRegistradaException;
+
+class SucursalDatos
+{
+    private ArrayList<Sucursal> sucursales;
+    private static String ruta = "archivoSucursales.dat";
+    private static SucursalDatos instancia = null;
+
+    private SucursalDatos()
+    {
+        confirmarArchivo();
+        sucursales = obtenerSucursales();
+    }
+
+    static SucursalDatos obtenerRegistro()
+    {
+        if(instancia == null)
+            instancia = new SucursalDatos();
+
+        return instancia;
+    }
+
+    //getter de sucursales
+    ArrayList<Sucursal> getSucursales()
+    {
+        return sucursales;
+    }
+
+    private void confirmarArchivo()
+    {
+        File registro = new File(ruta);
+
+        if(!registro.exists())
+        {
+            try(ObjectOutputStream nuevoRegistro = new ObjectOutputStream( new FileOutputStream(registro) );)
+            {}
+            catch(IOException e)
+            {
+                System.out.println("No se pudo crear el archivo");
+            }
+        }
+    }
+
+    private ArrayList<Sucursal> obtenerSucursales()
+    {
+        ArrayList<Sucursal> registro = new ArrayList<>();
+
+        try(ObjectInputStream lectura = new ObjectInputStream( new FileInputStream(ruta) ))
+        {
+            while(true)
+            {
+                Sucursal local = (Sucursal) lectura.readObject();
+                registro.add(local);
+            }
+        }
+        catch(EOFException e)
+        {
+            //Yippie
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+        catch(ClassNotFoundException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+
+
+        return registro;
+    }
+
+    void vaciarSucursales()
+    {
+        try(ObjectOutputStream vaciado = new ObjectOutputStream( new FileOutputStream(ruta, false) ))
+        {
+            for(Sucursal sucursal:sucursales)
+                vaciado.writeObject(sucursal);
+            
+            vaciado.close();
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo almacenar valores en el archivo");
+        }
+    }
+
+    void insertarSucursal(Sucursal sucursal) throws SucursalRegistradaException
+    {
+        int inicio = 0;
+        int fin = sucursales.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+            int compara = sucursales.get(medio).getZona().compareToIgnoreCase(sucursal.getZona()); 
+
+            if(compara > 0 )
+                inicio = medio + 1;
+            else if(compara == 0)
+                throw new SucursalRegistradaException("Ya hay una sucursal en esa zona");
+            else
+                fin = medio;            
+        }
+
+        sucursales.add(inicio, sucursal);
+    }
+
+    Sucursal buscarSucursal(String zona) throws SucursalRegistradaException
+    {
+        int inicio = 0;
+        int fin = sucursales.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2;
+            int compara = sucursales.get(medio).getZona().compareToIgnoreCase(zona); 
+
+            if(compara > 0 )
+                inicio = medio + 1;
+            else if(compara == 0)
+                return sucursales.get(medio);
+            else
+                fin = medio;            
+        }
+
+        throw new SucursalRegistradaException("No hay una sucursal en esa zona");
+    }
+}package sucursales;
+
+import sucursales.*;
+
+public abstract class SucursalesGestor{
+    
+    
+    public static void modificarEmpleados(String zona, int empleados)
+    {
+        try
+        {
+            Sucursal sucursal = SucursalDatos.obtenerRegistro().buscarSucursal(zona);
+            
+            if(empleados < 0)
+                sucursal.despedir(empleados);
+            else
+                sucursal.contratar(empleados);
+        }
+        catch(SucursalRegistradaException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarM2(String zona, int m2)
+    {
+        try
+        {
+            Sucursal sucursal = SucursalDatos.obtenerRegistro().buscarSucursal(zona);
+            
+            if(m2 < 0)
+                sucursal.derrumbar(m2);
+            else
+                sucursal.expandirse(m2);
+        }
+        catch(SucursalRegistradaException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarGanancias(String zona, float ganancias)
+    {
+        try
+        {
+            Sucursal sucursal = SucursalDatos.obtenerRegistro().buscarSucursal(zona);
+            
+            sucursal.setIngresos(ganancias);
+        }
+        catch(SucursalRegistradaException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void ingresarSucursal(String zona, int cantidadEmpleados, float tamLocal, float ingresos)
+    {
+        try
+        {
+            if(tamLocal < 5)
+                throw new DatosInvalidosException("No hay espacio para los pollos :(");
+
+            SucursalDatos.obtenerRegistro().insertarSucursal( new Sucursal(zona, cantidadEmpleados, tamLocal, ingresos) );
+        }
+        catch(DatosInvalidosException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        catch(SucursalRegistradaException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void consultarSucursales()
+    {
+        for(Sucursal local:SucursalDatos.obtenerRegistro().getSucursales())
+            System.out.println(local);
+    }
+
+    public static void consultarSucursale(String zona)
+    {
+        try
+        {
+            System.out.println( SucursalDatos.obtenerRegistro().buscarSucursal(zona) );
+        }
+        catch(SucursalRegistradaException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void consultarGanancias()
+    {
+        int total = 0;
+
+        for(Sucursal local:SucursalDatos.obtenerRegistro().getSucursales())
+            total += local.getIngresos();
+
+        System.out.println("\nGanancias de los locales: $" + total);
+    }
+}package sucursales;
+
+import sucursales.DerrumbarException;
+import sucursales.DespedirException;
+import java.io.Serializable;
+
+class Sucursal implements Serializable
+{
+    private String zona;
+    private int cantidadEmpleados;
+    private float tamLocal;
+    private float ingresos;
+
+    Sucursal(String zona, int cantidadEmpleados, float tamLocal, float ingresos)
+    {
+        this.zona = zona;
+        this.cantidadEmpleados = cantidadEmpleados;
+        this.tamLocal = tamLocal;
+        this.ingresos = ingresos;
+    }
+
+    void contratar(int novatos)
+    {
+        cantidadEmpleados += novatos;
+    }
+
+    void despedir(int despedidos)
+    {
+        try
+        {
+            if(cantidadEmpleados > despedidos)
+                cantidadEmpleados -= despedidos;
+            else
+                throw new DespedirException("No puedes despedir a tantos");
+
+        }
+        catch(DespedirException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    void expandirse(float m2)
+    {
+        tamLocal += m2;
+    }
+
+    void derrumbar(float m2)
+    {
+        try
+        {
+            if(tamLocal - m2 > 50)
+                tamLocal -= m2;
+            else
+                throw new DerrumbarException("No puedes derrumbar todo el local");
+
+        }
+        catch(DerrumbarException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    void setIngresos(float ingresos)
+    {
+        this.ingresos = ingresos;
+    }
+
+    float getIngresos()
+    {
+        return ingresos;
+    }
+
+    String getZona()
+    {
+        return zona;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "\nSucursal: " + zona +
+               "\nNum. empleados: " + cantidadEmpleados +
+               "\nTamaño del local: " + tamLocal +
+               "\ningresos: " + ingresos;
+    }
+}package sucursales;
+
+class SucursalRegistradaException extends Exception
+{
+    SucursalRegistradaException(String message)
+    {
+        super(message);
+    }
+}package vehiculos;
+
+public class DatosInvalidosException extends Exception
+{
+    public DatosInvalidosException(String message)
+    {
+        super("Datos invalidos: " + message);
+    }
+}package vehiculos;
+
+import vehiculos.Vehiculo;
+import java.util.Objects;
+
+class TransporteMercancia extends Vehiculo
+{
+    boolean permisosFronterisos;
+    static int cantidad = 0;
+
+    TransporteMercancia(int capacidad, float precio, boolean disponible, String placa, String marca, boolean permisosFronterisos)
+    {
+        super(capacidad, precio, disponible, placa, marca);
+        this.permisosFronterisos = permisosFronterisos;
+    }
+
+    void cambiarPrermisosFronterisos()
+    {
+        permisosFronterisos = permisosFronterisos && false;
+    }
+
+    @Override
+    public String toString()
+    {
+        return super.toString() + 
+               "\nCapacidad maxima de transporte: " + capacidad;
+    }
+}package vehiculos;
+
+import vehiculos.Vehiculo;
+import java.util.Objects;
+
+class TransporteParticular extends Vehiculo
+{
+    int velMax;
+
+    TransporteParticular(int capacidad, float precio, boolean disponible, String placa, String marca, int velMax)
+    {
+        super(capacidad, precio, disponible, placa, marca);
+        this.velMax = velMax;
+    }
+
+    @Override
+    public String toString()
+    {
+        return super.toString() + 
+               "\nNumero de asientos: " + capacidad;
+    }
+}package vehiculos;
+
+import vehiculos.Vehiculo;
+import java.util.Objects;
+
+class TransportePersonal extends Vehiculo
+{
+    int parados;
+
+    TransportePersonal(int capacidad, float precio, boolean disponible, String placa, String marca, int parados)
+    {
+        super(capacidad, precio, disponible, placa, marca);
+        this.parados = parados;
+    }
+
+    @Override
+    public String toString()
+    {
+        return super.toString() + 
+               "\nAsientos disponibles: " + capacidad +
+               "\nViajeros a pie: " + parados;
+    }
+}package vehiculos;
+
+class VehiculoDuplicadoException extends Exception
+{
+    VehiculoDuplicadoException(String message)
+    {
+        super(message);
+    }
+}package vehiculos;
+
+import java.util.Objects;
+import java.io.Serializable;
+
+abstract class Vehiculo implements Serializable
+{
+    int capacidad;
+    float precio;
+    boolean disponible;
+    String placa;
+    String marca;
+
+    Vehiculo(int capacidad, float precio, boolean disponible, String placa, String marca){
+        this.capacidad = capacidad;
+        this.precio = precio;
+        this.disponible = disponible;
+        this.marca = marca;
+        this.placa = placa;
+    }
+
+    void cambiarDisponible()
+    {
+        disponible = disponible && false;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
+        
+        Vehiculo carroza = (Vehiculo) o;
+        return Objects.equals(placa, carroza.placa);
+    }
+
+    @Override
+    public String toString()
+    {
+        return "\nMarca: " + marca +
+               "\nCosto: " + precio +
+               "\nPlaca: " + placa +
+               "\nDisponible: " + (disponible? "Si":"No");
+    }
+}package vehiculos;
+
+import java.util.ArrayList;
+import java.io.*;
+import vehiculos.Vehiculo;
+import vehiculos.TransporteMercancia;
+import vehiculos.TransporteParticular;
+import vehiculos.TransportePersonal;
+import vehiculos.VehiculoDuplicadoException;
+
+class VehiculosDatos
+{
+    private ArrayList<TransporteMercancia> mercancias;
+    private ArrayList<TransportePersonal> trabajadores;
+    private ArrayList<TransporteParticular> particulares;
+    private static String ruta = "archivoVehiculos.dat";
+    private static VehiculosDatos instancia = null;
+
+    private VehiculosDatos()
+    {
+        confirmarArchivo();
+        mercancias = new ArrayList<>();
+        trabajadores = new ArrayList<>();
+        particulares = new ArrayList<>();
+        obtenerVehiculos();
+    }
+
+    static VehiculosDatos obtenerRegistro()
+    {
+        if(instancia == null)
+            instancia = new VehiculosDatos();
+
+        return instancia;
+    }
+
+    //getters de Vehiculos
+    ArrayList<TransporteMercancia> getMercancias()
+    {
+        return mercancias;
+    }
+
+    ArrayList<TransportePersonal> getTrabajadores()
+    {
+        return trabajadores;
+    }
+
+    ArrayList<TransporteParticular> getParticulares()
+    {
+        return particulares;
+    }
+
+
+    private void confirmarArchivo()
+    {
+        File registro = new File(ruta);
+
+        if(!registro.exists())
+        {
+            try(ObjectOutputStream nuevoRegistro = new ObjectOutputStream( new FileOutputStream(registro) );)
+            {}
+            catch(IOException e)
+            {
+                System.out.println("No se pudo crear el archivo");
+            }
+        }
+    }
+
+    private void obtenerVehiculos()
+    {
+        try(ObjectInputStream lectura = new ObjectInputStream( new FileInputStream(ruta) ))
+        {
+            while(true)
+            {
+                Vehiculo carroza = (Vehiculo) lectura.readObject();
+                
+                switch( carroza.getClass().getSimpleName() )
+                {
+                    case "TransporteMercancia":     mercancias.add((TransporteMercancia) carroza);
+                        break;
+                    case "TransportePersonal":      trabajadores.add((TransportePersonal) carroza);
+                        break;
+                    case "TransporteParticular":    particulares.add((TransporteParticular) carroza);
+                        break;
+                }
+            }
+        }
+        catch(EOFException e)
+        {
+            //Yippie
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+        catch(ClassNotFoundException e)
+        {
+            System.out.println("No se pudo leer el archivo");
+        }
+    }
+
+    void vaciarVehiculos()
+    {
+        try(ObjectOutputStream vaciado = new ObjectOutputStream( new FileOutputStream(ruta, false) ))
+        {
+            for(Vehiculo carroza:mercancias)
+                vaciado.writeObject(carroza);
+
+            for(Vehiculo carroza:trabajadores)
+                vaciado.writeObject(carroza);
+            
+            for(Vehiculo carroza:particulares)
+                vaciado.writeObject(carroza);
+            
+            vaciado.close();
+        }
+        catch(IOException e)
+        {
+            System.out.println("No se pudo almacenar valores en el archivo");
+        }
+    }
+
+    void insertarMercancias(TransporteMercancia carroza) throws VehiculoDuplicadoException
+    {
+        int inicio = 0;
+        int fin = mercancias.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2; 
+            int compara = mercancias.get(medio).placa.compareToIgnoreCase(carroza.placa);
+
+            if(compara >  0)
+                inicio = medio + 1;
+            else if(compara == 0)
+                throw new VehiculoDuplicadoException("Carroza duplicada");
+            else
+                fin = medio;            
+        }
+
+        mercancias.add(inicio, carroza);
+    }
+    
+    void insertarTabajadores(TransportePersonal carroza) throws VehiculoDuplicadoException
+    {
+        int inicio = 0;
+        int fin = trabajadores.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2; 
+            int compara = trabajadores.get(medio).placa.compareToIgnoreCase(carroza.placa);
+
+            if(compara > 0)
+                inicio = medio + 1;
+            else if(compara == 0)
+                throw new VehiculoDuplicadoException("Carroza duplicada");
+            else
+                fin = medio;            
+        }
+
+        trabajadores.add(inicio, carroza);
+    }
+
+    void insertarParticulares(TransporteParticular carroza) throws VehiculoDuplicadoException
+    {
+        int inicio = 0;
+        int fin = particulares.size();
+
+        while(inicio < fin)
+        {
+            int medio = (inicio + fin) / 2; 
+            int compara = particulares.get(medio).placa.compareToIgnoreCase(carroza.placa);
+
+            if(compara > 0)
+                inicio = medio + 1;
+            else if(compara == 0)
+                throw new VehiculoDuplicadoException("Carroza duplicada");
+            else
+                fin = medio;            
+        }
+
+        particulares.add(inicio, carroza);
+    }
+
+    TransporteParticular buscarParticular(String placa) throws VehiculoDuplicadoException
+    {
+        for(Vehiculo carroza:particulares)
+            if(carroza.placa.equals(placa))
+                return (TransporteParticular) carroza;
+
+        throw new VehiculoDuplicadoException("No existie");
+    }
+
+    TransportePersonal buscarTrabajadores(String placa) throws VehiculoDuplicadoException
+    {
+        for(Vehiculo carroza:trabajadores)
+            if(carroza.placa.equals(placa))
+                return (TransportePersonal) carroza;
+
+        throw new VehiculoDuplicadoException("No existie");
+    }
+
+    TransporteMercancia buscarMercancia(String placa) throws VehiculoDuplicadoException
+    {
+        for(Vehiculo carroza:mercancias)
+            if(carroza.placa.equals(placa))
+                return (TransporteMercancia) carroza;
+
+        throw new VehiculoDuplicadoException("No existie");
+    }
+}package vehiculos;
+
+import vehiculos.*;
+
+public abstract class VehiculosGestor
+{
+    public static void consultarVeehiculos()
+    {
+        System.out.println("\n\tTRansporte de trabajadores:");
+
+        for(Vehiculo carroza:VehiculosDatos.obtenerRegistro().getTrabajadores())
+            System.out.println(carroza);
+
+        System.out.println("\n\tTransporte personales:");
+
+        for(Vehiculo carroza:VehiculosDatos.obtenerRegistro().getParticulares())
+            System.out.println(carroza);
+        
+        System.out.println("\n\tTransporte de mercancias:");
+
+        for(Vehiculo carroza:VehiculosDatos.obtenerRegistro().getMercancias())
+            System.out.println(carroza);
+    }
+
+    public static void registrarTransporteMercancia(int capacidad, float precio, boolean disponible, String placa, String marca, boolean permisosFronterisos)
+    {
+        try
+        {
+            if(capacidad < 50)
+                throw new DatosInvalidosException("Carga maxima no aceptable");
+
+            VehiculosDatos.obtenerRegistro().insertarMercancias(new TransporteMercancia(capacidad, precio, disponible, placa, marca, permisosFronterisos));
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        catch(DatosInvalidosException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void registrarTransportePersonal(int capacidad, float precio, boolean disponible, String placa, String marca, int parados)
+    {
+        try
+        {
+            if(capacidad < 2 || parados < 0)
+                throw new DatosInvalidosException("Espacio inexistente para los trabajadores");
+
+            VehiculosDatos.obtenerRegistro().insertarTabajadores(new TransportePersonal(capacidad, precio, disponible, placa, marca, parados));
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        catch(DatosInvalidosException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void registrarTransporteParticular(int capacidad, float precio, boolean disponible, String placa, String marca, int velMax)
+    {
+        try
+        {
+            if(capacidad < 2 || capacidad > 4)
+                throw new DatosInvalidosException("Espacio inexistente para las piernas");
+            if(velMax < 250)
+                throw new DatosInvalidosException("No puede ser una carcacha, velocidad invalida");
+
+            VehiculosDatos.obtenerRegistro().insertarParticulares(new TransporteParticular(capacidad, precio, disponible, placa, marca, velMax));
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        catch(DatosInvalidosException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarTransporteMercanciaDisponible(String placas)
+    {
+        try
+        {
+            TransporteMercancia carroza = VehiculosDatos.obtenerRegistro().buscarMercancia(placas);
+
+            carroza.cambiarDisponible();
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarTransporteMercanciaPermisos(String placas)
+    {
+        try
+        {
+            TransporteMercancia carroza = VehiculosDatos.obtenerRegistro().buscarMercancia(placas);
+
+            carroza.cambiarPrermisosFronterisos();
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarTransportePersonalDisponible(String placas)
+    {
+        try
+        {
+            TransportePersonal carroza = VehiculosDatos.obtenerRegistro().buscarTrabajadores(placas);
+
+            carroza.cambiarDisponible();
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarTransporteParticularDisponible(String placas)
+    {
+        try
+        {
+            TransporteParticular carroza = VehiculosDatos.obtenerRegistro().buscarParticular(placas);
+
+            carroza.cambiarDisponible();
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public static void modificarTransporteParticularVelMax(String placas, int velMax)
+    {
+        try
+        {
+            TransporteParticular carroza = VehiculosDatos.obtenerRegistro().buscarParticular(placas);
+
+            if(velMax < 200)
+                throw new DatosInvalidosException("No puede ser una carcacha, velocidad invalida");
+
+            carroza.velMax = velMax;
+        }
+        catch(DatosInvalidosException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        catch(VehiculoDuplicadoException e)
+        {
+            System.out.println(e.getMessage());
+        }
+    }
+}import java.util.Scanner;
+
+import almacen.AlmacenGestor;
+import especias.EspeciasGestor;
+import sucursales.SucursalesGestor;
+import vehiculos.VehiculosGestor;
+
+public class Menu
+{
+    public static void main(Strnig[] args)
+    {
+        String[] principal = {"Los pollos hermanos", "Administrar Almacenes", "Administrar vehiculos", "Administrar sucursales", "Salir"};
+        String opcion;
+
+        do
+        {
+            opcion = menu();
+
+            switch(opcion)
+            {
+                case "1":       almacenes();
+                    break;
+                case "2":       vehiculos();
+                    break;
+                case "3":       sucursales();
+                    break;
+                case "4":       System.out.println("Que tenga buen día ;)");
+                    break;
+                case "FR1NG":   especias();
+                    break;
+                default:        System.out.println("Opcion equivocada");
+                    break;
+            }
+
+        }while(opcion.equals("4"));
+
+    }
+
+    public static void almacenes()
+    {
+        String[] principal = {"Almacenes", "Consultar Almacenes", "Consultar Articulos", "Modificar peso Articulo", "Modificar Descripcion Articulo", "Ingresar Articulo", "Ingresar articulo a Almacen", "Modificar cantidad Articulos", "Salir"};
+        String opcion;
+
+        do
+        {
+            opcion = menu();
+
+            switch(opcion)
+            {
+                case "1":       AlmacenGestor.consultarAlmacenes();
+                    break;
+                case "2":       AlmacenGestor.consultarArticulos();
+                    break;
+                case "3":       String articulo = entrada("Ingresa el articulo a modificar");
+                                String peso = entrada("Ingresa el nuevo peso");
+                                AlmacenGestor.modificarArticuloPeso(articulo, peso);
+                    break;
+                case "4":       String articulo = entrada("Ingresa el articulo a modificar");
+                                String descripcion = entrada("Ingresa la nueva descripcion");
+                                AlmacenGestor.modificarArticuloDescripcion(articulo, peso);
+                    break;
+                case "5":       String bodega = entrada("Ingresa el nombre del almacen");
+                                String producto = entrada("Ingresa el articulo a ingresar");
+                                AlmacenGestor.ingresarArticuloAlmacen(producto,bodega);
+                    break;
+                case "6":       String bodega = entrada("Ingresa el nombre del almacen");
+                                String producto = entrada("Ingresa el articulo a modificar");
+                                int cantidad = Integer.parseInt(entrada("Ingresar la cantidad que se le modifica al almacen"));
+                                AlmacenGestor.ingresarArticuloAlmacen(bodega, producto, cantidad);
+                    break;
+                case "7":       ArticulosDatos.obtenerRegistro().vaciarProductos();
+                                AlmacenDatos.obtenerRegistro().vaciarAlmacenes();
+                    break;
+                default:        System.out.println("Opcion equivocada");
+                    break;
+            }
+
+        }while(opcion.equals("7"));
+    }
+
+    public static void vehiculos()
+    {
+        String[] principal = {"Vehiculos", "Consultar vehiculos", "Registrar transporte trabajadores", "Registrar transporte Particular", "Registrar transporte Mercancia", "Modificar Disponibilidad (transporte trabajadores)", "Modificar Disponibilidad (transporte Particular)", "Modificar velocidad maxima (transporte Particular)", "Modificar Disponibilidad (transporte Mercancia)", "Modificar Permiso (transporte Mercancia)", "Salir"};
+        String opcion;
+
+        do
+        {
+            opcion = menu();
+
+            switch(opcion)
+            {
+                case "1":       VehiculosGestor.consultarVeehiculos();
+                    break;
+                case "2":       int capacidad = Integer.parseInt(entrada("Ingresa la capacidad del asientos"));
+                                float precio = Float.parseFloat(entrada("Ingresa el precio de vehiculo"));
+                                boolean disponible = entrada("Esta disponible? (1.Si/2.no)") == "1";
+                                String placa = entrada("Ingresa la placa");
+                                String marca = entrada("Ingresa la placa");
+                                int parados = Integer.parseInt(entrada("Ingresa la cantidad de pesronas que pueden ir paradas"));
+                                VehiculosGestor.registrarTransportePersonal(capacidad, precio, disponible, placa, marca, parados);
+                    break;
+                case "3":       int capacidad = Integer.parseInt(entrada("Ingresa la capacidad del asientos"));
+                                float precio = Float.parseFloat(entrada("Ingresa el precio de vehiculo"));
+                                boolean disponible = entrada("Esta disponible? (1.Si/2.no)") == "1";
+                                String placa = entrada("Ingresa la placa");
+                                String marca = entrada("Ingresa la placa");
+                                int velMax = Integer.parseInt(entrada("Ingresa la velocidad maxima"));
+                                VehiculosGestor.registrarTransporteParticular(capacidad, precio, disponible, placa, marca, velMax);
+                    break;
+                case "4":       int capacidad = Integer.parseInt(entrada("Ingresa la capacidad del asientos"));
+                                float precio = Float.parseFloat(entrada("Ingresa el precio de vehiculo"));
+                                boolean disponible = entrada("Esta disponible? (1.Si/2.no)") == "1";
+                                String placa = entrada("Ingresa la placa");
+                                String marca = entrada("Ingresa la placa");
+                                boolean permiso = entrada("Tiene permisos para cruzar la frontera? (1.Si/2.No)") == "1";
+                                VehiculosGestor.registrarTransporteMercancia(capacidad, precio, disponible, placa, marca, permiso);
+                    break;
+                case "5":       String placa = entrada("Ingresa la placa del vehiculo a modificar");
+                                AlmacenGestor.modificarTransportePersonalDisponible(placa);
+                    break;
+                case "6":       String placa = entrada("Ingresa la placa del vehiculo a modificar");
+                                AlmacenGestor.modificarTransporteParticularDisponible(placa);
+                    break;
+                case "8":       String placa = entrada("Ingresa la placa del vehiculo a modificar");
+                                int velocidad = Integer.parseInt(entrada("Ingresa la nueva velocidad maxima"));
+                                AlmacenGestor.modificarTransporteParticularVelMax(placa, velocidad);
+                    break;
+                case "9":       String placa = entrada("Ingresa la placa del vehiculo a modificar");
+                                AlmacenGestor.modificarTransporteMercanciaDisponible(placa);
+                    break;
+                case "10":       String placa = entrada("Ingresa la placa del vehiculo a modificar");
+                                AlmacenGestor.modificarTransporteMercanciaPermisos(placa);
+                    break;
+                case "11":      VehiculosDatos.vaciarVehiculos();
+                default:        System.out.println("Opcion equivocada");
+                    break;
+            }
+
+        }while(opcion.equals("11"));
+    }
+
+    public static void sucursales()
+    {
+        String[] principal = {"Sucursales", "Consultar Sucursales", "Consultar Sucursal", "Consultar ganancias", "Ingresar Sucursal", "Modificar Ganancias", "Modificar metros cuadrados", "Modificar empleados", "Salir"};
+        String opcion;
+
+        do
+        {
+            opcion = menu();
+
+            switch(opcion)
+            {
+                case "1":       SucursalesGestor.consultarSucursales();
+                    break;
+                case "2":       String sucursal = entrada("ingresa la zona de la sucursal");
+                                SucursalesGestor.consultarSucursale(sucursal);
+                    break;
+                case "3":       SucursalesGestor.consultarGanancias();
+                    break;
+                case "4":       String zona = entrada("Ingresa la zona de la sucursal");
+                                int cantidadEmpleados = Integer.parseInt(entrada("Ingresa la cantidad de trabajadores"));
+                                float tamLocal = Float.parseFloat(entrada("Ingresa el tamaño del local (metros cuadrados)"));
+                                float ingresos = Float.parseFloat(entrada("Ingresa las ganancias del local"));
+                                SucursalesGestor.ingresarSucursal(zona, cantidadEmpleados, tamLocal, ingresos);
+                    break;
+                case "5":       String sucursal = entrada("ingresa la zona de la sucursal");
+                                float ingresos = Float.parseFloat(entrada("Ingresa las ganancias del local"));
+                                SucursalesGestor.modificarGanancias(sucursal, ingresos);
+                    break;
+                case "6":       String sucursal = entrada("ingresa la zona de la sucursal");
+                                float tamLocal = Float.parseFloat(entrada("Ingresa el tamaño del local (metros cuadrados)"));
+                                SucursalesGestor.modificarM2(sucursal, tamLocal);
+                    break;
+                case "7":       String sucursal = entrada("ingresa la zona de la sucursal");
+                                int cantidadEmpleados = Integer.parseInt(entrada("Ingresa la cantidad de trabajadores nuevos (negativos para despedir)"));
+                                SucursalesGestor.modificarEmpleados(sucursal, cantidadEmpleados);
+                    break;
+                case "8":       SucursalDatos.vaciarSucursales();
+                    break;
+                default:        System.out.println("Opcion equivocada");
+                    break;
+            }
+
+        }while(opcion.equals("8"));
+    }
+
+    public static void especias()
+    {
+        String[] principal = {"ESPECIAS", "Consultar Especias", "Consultar Ganancias", "consultar Ventas", "Modificar especias", "Ingresar Venta", "Elminar venta", "Salir"};
+        String opcion;
+
+        do
+        {
+            opcion = menu();
+
+            switch(opcion)
+            {
+                case "1":       EspeciasGestor.consultarEspecias();
+                    break;
+                case "2":       EspeciasGestor.consultarGanancias();
+                    break;
+                case "3":       EspeciasGestor.consultarVentas();
+                    break;
+                case "4":       int peso = Integer.parseInt(entrada("Ingresa la cnatida de especias a aumentar(negativo si disminuye) en Kg"));
+                                EspeciasGestor.modificarEspecias(peso);
+                    break;
+                case "5":       String fecha = entrada("Ingresa la fecha en formato YYYY/MM/DD");
+                                float ganancias = entrada("Ingresa las ganancias de la venta");
+                                int peso = entrada("Ingresa el peso de las especias vendidas(Kg)");
+                                EspeciasGestor.ingresarVenta(fecha, ganancias, peso);
+                    break;
+                case "6":       String fecha = entrada("Ingresa la fecha en formato YYYY/MM/DD");
+                                EspeciasGestor.elminarVenta(fecha);
+                    break;
+                case "7":       ArticulosDatos.obtenerRegistro().vaciarProductos();
+                                AlmacenDatos.obtenerRegistro().vaciarAlmacenes();
+                    break;
+                case "8":       VentasDatos.vaciarVentas();
+                    break;
+                default:        System.out.println("Opcion equivocada");
+                    break;
+            }
+
+        }while(opcion.equals("8"));
+    }
+
+
+    public static String menu(String[] opciones)
+    {
+        System.out.println("\n\t" + opciones[0]);
+
+        for(int i = 1; i < opciones.length; i++)
+            System.out.println(i + ". " + opciones[i]);
+
+        return ingresar("\tIngresa la opcion elegida");
+    }
+
+    public static String ingresar(String mensaje)
+    {
+        Scanner entrada = new Scanner(System.in);
+
+        System.out.print(mensaje + ": ");
+
+        return entrada.nextLine();
+    }
+}

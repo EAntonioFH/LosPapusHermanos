@@ -1,20 +1,19 @@
 package sucursales;
 
-import sucursales.*;
-
 public abstract class SucursalesGestor{
-    
-    
+
     public static void modificarEmpleados(String zona, int empleados)
     {
         try
         {
             Sucursal sucursal = SucursalDatos.obtenerRegistro().buscarSucursal(zona);
-            
+
             if(empleados < 0)
-                sucursal.despedir(empleados);
+                sucursal.despedir(-empleados);
             else
                 sucursal.contratar(empleados);
+
+            SucursalDatos.obtenerRegistro().vaciarSucursales();
         }
         catch(SucursalRegistradaException e)
         {
@@ -27,11 +26,13 @@ public abstract class SucursalesGestor{
         try
         {
             Sucursal sucursal = SucursalDatos.obtenerRegistro().buscarSucursal(zona);
-            
+
             if(m2 < 0)
-                sucursal.derrumbar(m2);
+                sucursal.derrumbar(-m2);
             else
                 sucursal.expandirse(m2);
+
+            SucursalDatos.obtenerRegistro().vaciarSucursales();
         }
         catch(SucursalRegistradaException e)
         {
@@ -44,8 +45,10 @@ public abstract class SucursalesGestor{
         try
         {
             Sucursal sucursal = SucursalDatos.obtenerRegistro().buscarSucursal(zona);
-            
+
             sucursal.setIngresos(ganancias);
+
+            SucursalDatos.obtenerRegistro().vaciarSucursales();
         }
         catch(SucursalRegistradaException e)
         {
@@ -61,6 +64,8 @@ public abstract class SucursalesGestor{
                 throw new DatosInvalidosException("No hay espacio para los pollos :(");
 
             SucursalDatos.obtenerRegistro().insertarSucursal( new Sucursal(zona, cantidadEmpleados, tamLocal, ingresos) );
+
+            SucursalDatos.obtenerRegistro().vaciarSucursales();
         }
         catch(DatosInvalidosException e)
         {
@@ -92,7 +97,7 @@ public abstract class SucursalesGestor{
 
     public static void consultarGanancias()
     {
-        int total = 0;
+        float total = 0;
 
         for(Sucursal local:SucursalDatos.obtenerRegistro().getSucursales())
             total += local.getIngresos();
